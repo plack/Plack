@@ -1,6 +1,8 @@
 Go to http://github.com/plack/Plack/issues for the roadmap and known issues.
 
 {{$NEXT}}
+
+1.0058  2026-12-28 19:10:15 PST
     [BUG FIXES]
         - ConditionalGET: ignore If-Modified-Since when the request has If-None-Match, as RFC 9110
           requires. A request with If-None-Match to a response without an ETag now gets 200 even if
