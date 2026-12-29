@@ -61,11 +61,27 @@ my @tests = (
         headers => [ ETag => $tag, 'Last-Modified' => $date, 'Content-Type' => 'text/plain' ],
     },
     {
+        # If-Modified-Since must be ignored when If-None-Match is
+        # present (RFC 9110 Section 13.1.3), even if it would not match.
         app => sub { [ 200, [ 'ETag' => $tag, 'Last-Modified' => $date, 'Content-Type' => 'text/plain' ], [ 'OK' ] ] },
         env => { REQUEST_METHOD => "GET", HTTP_IF_NONE_MATCH => $tag,
                  HTTP_IF_MODIFIED_SINCE => $non_matching_date },
-        status => 200,
-        headers => [ ETag => $tag,  'Last-Modified' => $date, 'Content-Type' => 'text/plain' ],
+        status => 304,
+        headers => [ ETag => $tag,  'Last-Modified' => $date ],
+    },
+    {
+        # Response has both validators, request only If-None-Match.
+        app => sub { [ 200, [ 'ETag' => $tag, 'Last-Modified' => $date, 'Content-Type' => 'text/plain' ], [ 'OK' ] ] },
+        env => { REQUEST_METHOD => "GET", HTTP_IF_NONE_MATCH => $tag },
+        status => 304,
+        headers => [ ETag => $tag, 'Last-Modified' => $date ],
+    },
+    {
+        # Response has both validators, request only If-Modified-Since.
+        app => sub { [ 200, [ 'ETag' => $tag, 'Last-Modified' => $date, 'Content-Type' => 'text/plain' ], [ 'OK' ] ] },
+        env => { REQUEST_METHOD => "GET", HTTP_IF_MODIFIED_SINCE => $date },
+        status => 304,
+        headers => [ ETag => $tag, 'Last-Modified' => $date ],
     },
 );
 

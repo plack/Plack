@@ -15,12 +15,20 @@ sub call {
 
         my $h = Plack::Util::headers($res->[1]);
 
-        # check both ETag and If-Modified-Since, and at least one should exist
-        # and all present headers should match, not either.
-        my @checks = ( $self->etag_matches($h, $env), $self->not_modified_since($h, $env) )
-          or return;
+        # RFC 9110 Section 13.1.3: a recipient MUST ignore
+        # If-Modified-Since if the request contains If-None-Match, as
+        # the latter is the more accurate condition. So evaluate only
+        # one of the two conditions, preferring If-None-Match.
+        my $not_modified;
+        if (exists $env->{HTTP_IF_NONE_MATCH}) {
+            $not_modified = $self->etag_matches($h, $env);
+        } elsif (exists $env->{HTTP_IF_MODIFIED_SINCE}) {
+            $not_modified = $self->not_modified_since($h, $env);
+        } else {
+            return;
+        }
 
-        unless (grep !$_, @checks) {
+        if ($not_modified) {
             $res->[0] = 304;
             $h->remove($_) for qw( Content-Type Content-Length Content-Disposition );
             if ($res->[2]) {
